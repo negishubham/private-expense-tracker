@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private Expense Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 font-sans">
+    <div class="max-w-6xl mx-auto space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+            <h1 class="text-2xl font-bold text-emerald-400">💸 Private Expense Tracker</h1>
+            <span class="text-xs bg-slate-900 text-slate-400 px-3 py-1 rounded-full border border-slate-800">100% Self-Owned</span>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Panel -->
+            <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+                <h2 class="text-lg font-semibold mb-4 text-slate-200">Log New Transaction</h2>
+                <form id="expenseForm" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Date</label>
+                            <input type="date" id="date" required class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Type</label>
+                            <select id="type" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                <option value="Expense">Expense</option>
+                                <option value="Income">Income</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Merchant / Payee</label>
+                        <input type="text" id="merchant" required placeholder="e.g., Target" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Category</label>
+                            <select id="category" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                <option value="Food & Dining">Food & Dining</option>
+                                <option value="Rent & Utilities">Rent & Utilities</option>
+                                <option value="Transport">Transport</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Shopping">Shopping</option>
+                                <option value="Salary/Income">Salary/Income</option>
+                                <option value="Misc">Misc</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Amount ($)</label>
+                            <input type="number" step="0.01" min="0.01" id="amount" required placeholder="0.00" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Payment Method</label>
+                        <select id="paymentMethod" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <option value="Credit Card">Credit Card</option>
+                            <option value="Debit Card">Debit Card</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Checking">Checking</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Notes (Optional)</label>
+                        <input type="text" id="notes" placeholder="Details..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <button type="submit" id="submitBtn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-955 font-bold py-2.5 px-4 rounded-lg text-sm transition duration-150">
+                        Log Transaction
+                    </button>
+                </form>
+                <div id="statusMsg" class="mt-3 text-center text-xs font-semibold hidden"></div>
+            </div>
+            <!-- Right Panel -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl">
+                        <h3 class="text-xs font-semibold mb-2 text-slate-400 tracking-wider uppercase">Spending Category</h3>
+                        <div class="h-44 flex items-center justify-center">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl">
+                        <h3 class="text-xs font-semibold mb-2 text-slate-400 tracking-wider uppercase">Income vs Expenses</h3>
+                        <div class="h-44 flex items-center justify-center">
+                            <canvas id="typeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+                    <h3 class="text-sm font-semibold mb-3 text-slate-200">Recent Transactions</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="text-slate-500 border-b border-slate-800 uppercase tracking-wider text-[10px]">
+                                    <th class="pb-2">Date</th>
+                                    <th class="pb-2">Merchant</th>
+                                    <th class="pb-2">Category</th>
+                                    <th class="pb-2">Type</th>
+                                    <th class="pb-2 text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw0vOsIjpwogUdBFe7-JRZvW2x8apWqyuMJc8a4h0VnhBV8V8H2ZEyyZWd4-TzKc18hKw/exec";
+        let categoryChartInst = null;
+        let typeChartInst = null;
+
+        async function refreshDashboard() {
+            if (!WEB_APP_URL || WEB_APP_URL.includes("PASTE_YOUR_DEPLOYED")) return;
+            try {
+                const response = await fetch(WEB_APP_URL);
+                const resp = await response.json();
+                if (resp.status === 'success') {
+                    updateDashboard(resp.data);
+                }
+            } catch (err) {
+                console.error("Fetch failed", err);
+            }
+        }
+
+        function updateDashboard(data) {
+            const tbody = document.getElementById('transactionTableBody');
+            tbody.innerHTML = '';
+            const recent = data.slice().reverse().slice(0, 5);
+            recent.forEach(row => {
+                const isExpense = row.Type === 'Expense';
+                const amtClass = isExpense ? 'text-red-400' : 'text-emerald-400';
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-800 hover:bg-slate-800/20";
+                tr.innerHTML = `
+                    <td class="py-2.5 text-slate-400">${row.Date}</td>
+                    <td class="py-2.5 font-medium text-slate-200">${row.Merchant}</td>
+                    <td class="py-2.5 text-slate-400">${row.Category}</td>
+                    <td class="py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] ${isExpense ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'} ">${row.Type}</span></td>
+                    <td class="py-2.5 text-right font-semibold ${amtClass}">$${parseFloat(row.Amount).toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const catTotals = {};
+            let expenseTotal = 0;
+            let incomeTotal = 0;
+            data.forEach(row => {
+                const amt = parseFloat(row.Amount) || 0;
+                if (row.Type === 'Expense') {
+                    catTotals[row.Category] = (catTotals[row.Category] || 0) + amt;
+                    expenseTotal += amt;
+                } else {
+                    incomeTotal += amt;
+                }
+            });
+
+            if (categoryChartInst) categoryChartInst.destroy();
+            const catCtx = document.getElementById('categoryChart').getContext('2d');
+            categoryChartInst = new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(catTotals),
+                    datasets: [{
+                        data: Object.values(catTotals),
+                        backgroundColor: ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+
+            if (typeChartInst) typeChartInst.destroy();
+            const typeCtx = document.getElementById('typeChart').getContext('2d');
+            typeChartInst = new Chart(typeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Expenses', 'Income'],
+                    datasets: [{
+                        data: [expenseTotal, incomeTotal],
+                        backgroundColor: ['#f43f5e', '#10b981'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { color: '#1e293b' } },
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submitBtn');
+            const statusMsg = document.getElementById('statusMsg');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+            statusMsg.classList.add('hidden');
+
+            const payload = {
+                date: document.getElementById('date').value,
+                type: document.getElementById('type').value,
+                merchant: document.getElementById('merchant').value,
+                category: document.getElementById('category').value,
+                amount: document.getElementById('amount').value,
+                paymentMethod: document.getElementById('paymentMethod').value,
+                notes: document.getElementById('notes').value
+            };
+
+            try {
+                await fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                statusMsg.textContent = "✅ Saved successfully!";
+                statusMsg.className = "mt-3 text-center text-xs font-semibold text-emerald-400 block";
+                document.getElementById('merchant').value = '';
+                document.getElementById('amount').value = '';
+                document.getElementById('notes').value = '';
+                await refreshDashboard();
+            } catch (err) {
+                statusMsg.textContent = "❌ Connection Error.";
+                statusMsg.className = "mt-3 text-center text-xs font-semibold text-red-400 block";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Log Transaction';
+            }
+        });
+        refreshDashboard();
+    </script>
+</body>
+</html>
